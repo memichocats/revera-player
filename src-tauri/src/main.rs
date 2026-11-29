@@ -84,7 +84,6 @@ async fn main() -> Result<()> {
         .plugin(tauri_plugin_global_shortcut::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_positioner::init())
-        .plugin(tauri_plugin_tray_icon::init())
         .setup(|app| {
             let handle = app.handle().clone();
 
