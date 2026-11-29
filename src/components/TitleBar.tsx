@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { appWindow } from '@tauri-apps/api/window'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { Maximize, Minimize, X, ChevronDown } from 'lucide-react'
 import { useSettingsStore } from '../store/settingsStore'
 
@@ -11,6 +11,7 @@ interface TitleBarProps {
 export const TitleBar: React.FC<TitleBarProps> = ({ onMaximizeChange }) => {
   const { settings } = useSettingsStore()
   const draggableRef = useRef<HTMLDivElement>(null)
+  const appWindow = getCurrentWindow()
 
   const handleMinimize = async () => {
     await invoke('window_minimize')
