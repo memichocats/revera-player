@@ -5,7 +5,7 @@ import {
   Play, Shuffle, Heart, Download, MoreHorizontal, ChevronLeft, 
   Clock, Music, ListMusic, Plus, Edit, Share2, Trash2, Check
 } from 'lucide-react'
-import { useLibraryStore, Playlist, Track } from '../../store/libraryStore'
+import { useLibraryStore, Playlist, Track, TrackWire, toTrack } from '../../store/libraryStore'
 import { usePlaybackStore } from '../../store/playbackStore'
 import { formatDuration } from './SearchView'
 
@@ -33,18 +33,20 @@ export const PlaylistView: React.FC = () => {
     if (!id) return
     setLoading(true)
     try {
-      const tracks = await invoke<Track[]>('library_get_playlist_tracks', { playlist_id: id })
+      const tracks = (await invoke<TrackWire[]>('library_get_playlist_tracks', { playlist_id: id })).map(toTrack)
       // For now, create mock playlist detail
       setPlaylist({
         id,
         name: 'Playlist',
         description: 'Descripción',
         source: 'local',
-        source_id: id,
-        cover_url: undefined,
-        track_count: tracks.length,
-        is_public: false,
-        is_collaborative: false,
+        sourceId: id,
+        coverUrl: undefined,
+        trackCount: tracks.length,
+        isPublic: false,
+        isCollaborative: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         tracks,
       })
     } catch (error) {
@@ -116,7 +118,7 @@ export const PlaylistView: React.FC = () => {
                 <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-medium uppercase tracking-wider">
                   {playlist.source.toUpperCase()}
                 </span>
-                {playlist.is_collaborative && (
+                {playlist.isCollaborative && (
                   <span className="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full text-xs font-medium">
                     Colaborativa
                   </span>
@@ -130,9 +132,9 @@ export const PlaylistView: React.FC = () => {
               )}
 
               <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400 mb-6">
-                <span>{playlist.track_count} canciones</span>
+                <span>{playlist.trackCount} canciones</span>
                 <span>•</span>
-                <span>{playlist.tracks.reduce((acc, t) => acc + (t.duration_ms || 0), 0)}</span>
+                <span>{playlist.tracks.reduce((acc, t) => acc + (t.durationMs || 0), 0)}</span>
               </div>
 
               {/* Action Buttons */}
@@ -189,9 +191,9 @@ export const PlaylistView: React.FC = () => {
           <div className="flex items-center justify-between mb-4 px-4">
             <h2 className="text-lg font-semibold text-white">Canciones</h2>
             <div className="flex items-center gap-4 text-sm text-gray-400">
-              <span>{playlist.track_count} canciones</span>
+              <span>{playlist.trackCount} canciones</span>
               <span>•</span>
-              <span>{formatDuration(playlist.tracks.reduce((acc, t) => acc + (t.duration_ms || 0), 0))}</span>
+              <span>{formatDuration(playlist.tracks.reduce((acc, t) => acc + (t.durationMs || 0), 0))}</span>
             </div>
           </div>
 
@@ -220,7 +222,7 @@ export const PlaylistView: React.FC = () => {
                     </td>
                     <td className="py-3">
                       <div className="flex items-center gap-3">
-                        {track.cover_url && <img src={track.cover_url} alt="" className="w-10 h-10 rounded object-cover" />}
+                        {track.coverUrl && <img src={track.coverUrl} alt="" className="w-10 h-10 rounded object-cover" />}
                         <div className="min-w-0">
                           <span className="font-medium text-white truncate block">{track.title}</span>
                           {track.quality && (
@@ -237,7 +239,7 @@ export const PlaylistView: React.FC = () => {
                     </td>
                     <td className="py-3 text-gray-300 truncate max-w-xs hidden md:table-cell">{track.album}</td>
                     <td className="py-3 text-gray-400 truncate max-w-xs hidden lg:table-cell">{track.artists}</td>
-                    <td className="py-3 text-gray-400 text-right pr-4">{track.duration_ms ? formatDuration(track.duration_ms) : '-'}</td>
+                    <td className="py-3 text-gray-400 text-right pr-4">{track.durationMs ? formatDuration(track.durationMs) : '-'}</td>
                     <td className="py-3 text-right pr-4">
                       <button 
                         onClick={(e) => { e.stopPropagation(); handleQueueTrack(track) }}
