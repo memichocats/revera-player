@@ -2,7 +2,20 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { invoke } from '@tauri-apps/api/core'
 
-interface SpotifyAuthState {
+// Shape returned by the Rust backend.
+// The Rust structs have no serde(rename_all), so serde emits snake_case.
+interface SpotifyAuthResponse {
+  authenticated: boolean
+  user_id: string | null
+  display_name: string | null
+  email: string | null
+  product: string | null
+  expires_at: string | null
+  scopes: string[]
+}
+
+// Store state exposed to components.
+interface AuthState {
   authenticated: boolean
   userId: string | null
   displayName: string | null
@@ -12,7 +25,7 @@ interface SpotifyAuthState {
   scopes: string[]
 }
 
-interface AuthStore extends SpotifyAuthState {
+interface AuthStore extends AuthState {
   checkAuth: () => Promise<void>
   login: () => Promise<void>
   logout: () => Promise<void>
@@ -34,7 +47,7 @@ export const useAuthStore = create<AuthStore>()(
 
       checkAuth: async () => {
         try {
-          const status = await invoke<SpotifyAuthState>('spotify_get_auth_status')
+          const status = await invoke<SpotifyAuthResponse>('spotify_get_auth_status')
           set({
             authenticated: status.authenticated,
             userId: status.user_id,
