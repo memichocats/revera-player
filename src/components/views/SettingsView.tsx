@@ -82,10 +82,10 @@ export const SettingsView: React.FC = () => {
             onChange={(v) => updateSetting('monitorDownloads', v)}
           />
           <SettingToggle
-            label: "Iniciar Mornye automáticamente",
-            description: "Inicia el servidor Mornye local al abrir la app",
-            value: settings.autoStartMornye,
-            onChange: (v) => updateSetting('autoStartMornye', v),
+            label="Iniciar Mornye automÃ¡ticamente"
+            description="Inicia el servidor Mornye local al abrir la app"
+            value={settings.autoStartMornye}
+            onChange={(v) => updateSetting('autoStartMornye', v)}
           />
         </div>
       </section>
@@ -323,9 +323,9 @@ export const SettingsView: React.FC = () => {
           />
           <SettingToggle
             label="Organizar por artista"
-            description: "Crea estructura Artista/Álbum/Canción",
-            value: settings.downloadOrganizeByArtist,
-            onChange: (v) => updateSetting('downloadOrganizeByArtist', v),
+            description="Crea estructura Artista/Ãlbum/CanciÃ³n"
+            value={settings.downloadOrganizeByArtist}
+            onChange={(v) => updateSetting('downloadOrganizeByArtist', v)}
           />
         </div>
       </section>
@@ -339,21 +339,21 @@ export const SettingsView: React.FC = () => {
         <div className="space-y-4">
           <SettingToggle
             label="Crossfade"
-            description: "Transición suave entre canciones",
-            value: settings.gaplessPlayback,
-            onChange: (v) => updateSetting('gaplessPlayback', v),
+            description="TransiciÃ³n suave entre canciones"
+            value={settings.gaplessPlayback}
+            onChange={(v) => updateSetting('gaplessPlayback', v)}
           />
           <SettingToggle
             label="Normalización de volumen"
-            description: "Equaliza el volumen entre pistas",
-            value: settings.normalization,
-            onChange: (v) => updateSetting('normalization', v),
+            description="Equaliza el volumen entre pistas"
+            value={settings.normalization}
+            onChange={(v) => updateSetting('normalization', v)}
           />
           <SettingToggle
-            label: "Saltar silencios",
-            description: "Omite partes silenciosas al inicio/final",
-            value: settings.skipSilence,
-            onChange: (v) => updateSetting('skipSilence', v),
+            label="Saltar silencios"
+            description="Omite partes silenciosas al inicio/final"
+            value={settings.skipSilence}
+            onChange={(v) => updateSetting('skipSilence', v)}
           />
         </div>
       </section>
@@ -433,7 +433,7 @@ export const SettingsView: React.FC = () => {
         <div className="space-y-4">
           <SettingToggle
             label="Modo compacto"
-            description: "Reduce el espaciado para ver más contenido",
+            description="Reduce el espaciado para ver mÃ¡s contenido"
             value={settings.compactMode},
             onChange={(v) => updateSetting('compactMode', v)}
           />
@@ -462,14 +462,14 @@ export const SettingsView: React.FC = () => {
         <div className="space-y-4">
           <SettingToggle
             label="Telemetría anónima"
-            description: "Ayuda a mejorar la app enviando datos de uso anónimos",
+            description="Ayuda a mejorar la app enviando datos de uso anÃ³nimos"
             value={settings.enableTelemetry},
             onChange={(v) => updateSetting('enableTelemetry', v)}
           />
           <SettingToggle
-            label: "Verificar actualizaciones automáticamente",
-            value: settings.checkUpdates,
-            onChange: (v) => updateSetting('checkUpdates', v),
+            label="Verificar actualizaciones automÃ¡ticamente"
+            value={settings.checkUpdates}
+            onChange={(v) => updateSetting('checkUpdates', v)}
           />
           <SettingSelect
             label="Nivel de registro"
