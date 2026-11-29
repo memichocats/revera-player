@@ -271,6 +271,7 @@ export const SettingsView: React.FC = () => {
       </section>
     </div>
   )
+  }
 
   const renderDownloads = () => (
     <div className="space-y-6">
@@ -434,7 +435,7 @@ export const SettingsView: React.FC = () => {
           <SettingToggle
             label="Modo compacto"
             description="Reduce el espaciado para ver mÃ¡s contenido"
-            value={settings.compactMode},
+            value={settings.compactMode}
             onChange={(v) => updateSetting('compactMode', v)}
           />
           <SettingToggle
@@ -463,7 +464,7 @@ export const SettingsView: React.FC = () => {
           <SettingToggle
             label="Telemetría anónima"
             description="Ayuda a mejorar la app enviando datos de uso anÃ³nimos"
-            value={settings.enableTelemetry},
+            value={settings.enableTelemetry}
             onChange={(v) => updateSetting('enableTelemetry', v)}
           />
           <SettingToggle
