@@ -1,0 +1,200 @@
+name: Build Windows EXE
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  build:
+    name: Build Windows (${{ matrix.config.name }})
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - name: x64
+            target: x86_64-pc-windows-msvc
+            rustflags: ""
+
+    steps:
+      # --- Checkout ---
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      # --- Cache ---
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.config.target }}
+
+      - name: Cache Node modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
+      # --- Setup Tools ---
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.config.target }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package.json
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --locked
+
+      # --- Frontend Build ---
+      # Nota: no hay package-lock.json en el repo, por eso usamos `npm install`
+      # en lugar de `npm ci`. Si generas el lockfile localmente, vuelve a `npm ci`.
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      # --- Backend Build ---
+      - name: Build Tauri app
+        run: |
+          npm run tauri build -- --target ${{ matrix.config.target }}
+        env:
+          RUSTFLAGS: ${{ matrix.config.rustflags }}
+          TAURI_PRIVATE_API: true
+
+      # --- Verify artifacts ---
+      - name: List build artifacts
+        shell: pwsh
+        run: |
+          $target = "${{ matrix.config.target }}"
+          echo "=== Release binaries ==="
+          Get-ChildItem "src-tauri/target/$target/release/" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match 'revera' } | Format-Table Name, Length
+          echo "=== Bundle outputs ==="
+          $bundle = "src-tauri/target/$target/release/bundle"
+          Get-ChildItem $bundle -Recurse -Include *.exe,*.msi -ErrorAction SilentlyContinue |
+            ForEach-Object { echo "FOUND: $($_.FullName)" }
+
+      # --- Prepare Release Assets ---
+      - name: Prepare release assets
+        id: assets
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if (-not $tag) { $tag = "v${{ github.run_number }}-${{ github.sha.Substring(0,7) }}" }
+
+          $bundleDir = "src-tauri/target/${{ matrix.config.target }}/release/bundle"
+          $outDir = "dist-release"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $assets = @()
+
+          # MSI installer
+          Get-ChildItem -Path $bundleDir -Recurse -Filter "*.msi" -ErrorAction SilentlyContinue | ForEach-Object {
+            $newName = "Revera-Player-$tag-${{ matrix.config.target }}.msi"
+            Copy-Item $_.FullName -Destination (Join-Path $outDir $newName) -Force
+            $assets += $newName
+            Write-Host "Found MSI: $newName"
+          }
+
+          # NSIS installer (setup exe, not the bare binary)
+          Get-ChildItem -Path $bundleDir -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch 'revera-player\.exe$' } | ForEach-Object {
+            $newName = "Revera-Player-$tag-${{ matrix.config.target }}-setup.exe"
+            Copy-Item $_.FullName -Destination (Join-Path $outDir $newName) -Force
+            $assets += $newName
+            Write-Host "Found EXE: $newName"
+          }
+
+          # Standalone binary
+          $binPath = "src-tauri/target/${{ matrix.config.target }}/release/revera-player.exe"
+          if (Test-Path $binPath) {
+            $newName = "revera-player-${{ matrix.config.target }}.exe"
+            Copy-Item $binPath -Destination (Join-Path $outDir $newName) -Force
+            $assets += $newName
+            Write-Host "Found binary: $newName"
+          }
+
+          if ($assets.Count -eq 0) { Write-Error "No build artifacts were produced" }
+
+          $assetsString = $assets -join ","
+          Write-Host "ASSETS=$assetsString"
+          echo "assets=$assetsString" >> $env:GITHUB_OUTPUT
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      # --- Upload Artifacts ---
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: revera-player-${{ matrix.config.target }}
+          path: |
+            dist-release/*.msi
+            dist-release/*setup.exe
+            dist-release/revera-player-*.exe
+          retention-days: 30
+
+      # --- Create Release (on tag push) ---
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Revera Player ${{ github.ref_name }}
+          body: |
+            ## Revera Player ${{ github.ref_name }}
+
+            A Spotify-centric music player with YouTube Music integration and lossless downloads via Mornye.
+
+            ### Installation
+            - **MSI Installer** (recommended): `Revera-Player-${{ github.ref_name }}-x86_64-pc-windows-msvc.msi`
+            - **NSIS Installer**: `Revera-Player-${{ github.ref_name }}-x86_64-pc-windows-msvc-setup.exe`
+            - **Portable**: `revera-player-x86_64-pc-windows-msvc.exe`
+
+            ### Features
+            - Spotify OAuth2 PKCE authentication
+            - YouTube Music via embedded WebView sign-in
+            - Lossless FLAC/Hi-Res downloads via Mornye (Tidal/Qobuz/Deezer)
+            - 10-band Equalizer, Crossfade, Gapless playback
+            - Extension system (JavaScript sandbox)
+
+            ### Requirements
+            - Windows 10/11 with WebView2 Runtime
+            - Spotify Developer account (for Spotify features)
+            - Mornye installed for lossless downloads: `pip install mornye`
+
+            ### Changelog
+            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
+          files: |
+            dist-release/*.msi
+            dist-release/*setup.exe
+            dist-release/revera-player-*.exe
+          draft: false
+          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

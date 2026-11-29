@@ -1,0 +1,87 @@
+/* App-specific styles */
+
+.app-container {
+  @apply flex h-screen w-screen bg-black overflow-hidden;
+}
+
+/* Sidebar transitions */
+.sidebar {
+  @apply transition-all duration-300 ease-in-out;
+}
+
+.sidebar.collapsed {
+  @apply w-16;
+}
+
+.sidebar.expanded {
+  @apply w-64;
+}
+
+/* Main content */
+.main-content {
+  @apply flex-1 flex flex-col overflow-hidden min-w-0;
+}
+
+/* View transitions */
+.view-enter {
+  @apply animate-fade-in;
+}
+
+/* Player bar */
+.player-bar {
+  @apply border-t border-gray-800 bg-gray-900/80 backdrop-blur-xl;
+}
+
+/* Scrollbar for main areas */
+.main-scroll {
+  @apply scrollbar-thin;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1024px) {
+  .sidebar:not(.expanded) {
+    @apply fixed inset-y-0 left-0 z-50 w-64 transform -translate-x-full transition-transform duration-300;
+  }
+  
+  .sidebar.expanded {
+    @apply translate-x-0;
+  }
+  
+  .sidebar-overlay {
+    @apply fixed inset-0 bg-black/50 z-40;
+  }
+}
+
+/* Animations */
+@keyframes slideInFromLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideOutToLeft {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.slide-in {
+  animation: slideInFromLeft 0.3s ease-out;
+}
+
+.slide-out {
+  animation: slideOutToLeft 0.3s ease-in;
+}
+
+/* Focus trap for modals */
+.focus-trap {
+  @apply relative z-50;
+}
+
+/* Drag handle for window */
+.drag-handle {
+  @apply -webkit-app-region:drag;
+}
+
+/* Non-draggable elements */
+.non-draggable {
+  @apply -webkit-app-region:no-drag;
+}

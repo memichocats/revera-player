@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+target/
+
+# Build outputs
+dist/
+build/
+dist-release/
+*.exe
+*.msi
+*.dmg
+*.app
+*.AppImage
+*.deb
+*.rpm
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+**/.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+*.tmp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Testing
+*.test.ts
+*.spec.ts
+
+# Misc
+*.pem
+.cache/
+.parcel-cache/
+.eslintcache

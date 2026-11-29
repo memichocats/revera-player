@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Revera Player",
+  "version": "0.1.0",
+  "identifier": "com.revera.player",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Revera Player",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": false,
+        "transparent": false,
+        "visible": true,
+        "hiddenTitle": false,
+        "titleBarStyle": "overlay",
+        "webviewVersion": "130.0.0.0"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' http://localhost:8000 ws://localhost:8000 https://api.spotify.com https://accounts.spotify.com https://music.youtube.com https://www.youtube.com https://www.googleapis.com; font-src 'self' data: https://fonts.gstatic.com;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "allowDowngrades": false
+    }
+  },
+  "plugins": {
+    "shell": {
+      "scope": {
+        "allowlist": [
+          {
+            "name": "mornye",
+            "cmd": "mornye",
+            "args": [
+              "--web",
+              "--port",
+              "8000"
+            ]
+          },
+          {
+            "name": "yt-dlp",
+            "cmd": "yt-dlp",
+            "args": [
+              "--version"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
