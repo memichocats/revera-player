@@ -39,8 +39,9 @@ export const LibraryView: React.FC = () => {
 
   const filteredPlaylists = playlists.filter(p => {
     if (activeTab === 'downloads') return p.source === 'mornye'
-    if (activeTab === 'liked') return p.source_id === 'liked' || p.name.toLowerCase().includes('liked')
-    return activeTab === 'playlists' || activeTab === 'all'
+    if (activeTab === 'liked') return p.sourceId === 'liked' || p.name.toLowerCase().includes('liked')
+    // 'downloads' y 'liked' ya se resolvieron arriba; el resto muestra todo.
+    return true
   })
 
   const tabs: { id: LibraryTab; label: string; icon: React.ReactNode; count?: number }[] = [
