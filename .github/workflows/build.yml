@@ -71,10 +71,9 @@ jobs:
         run: cargo install tauri-cli --locked
 
       # --- Frontend Build ---
-      # Nota: no hay package-lock.json en el repo, por eso usamos `npm install`
-      # en lugar de `npm ci`. Si generas el lockfile localmente, vuelve a `npm ci`.
+      # package-lock.json is committed, so `npm ci` gives a reproducible install.
       - name: Install frontend dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build frontend
         run: npm run build
