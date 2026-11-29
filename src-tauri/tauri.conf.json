@@ -23,9 +23,7 @@
         "decorations": false,
         "transparent": false,
         "visible": true,
-        "hiddenTitle": false,
-        "titleBarStyle": "overlay",
-        "webviewVersion": "130.0.0.0"
+        "hiddenTitle": false
       }
     ],
     "security": {
