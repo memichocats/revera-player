@@ -43,6 +43,100 @@ export interface Track {
   updatedAt: string
 }
 
+// ---------------------------------------------------------------------------
+// Wire format from the Rust backend.
+// The Rust structs (src-tauri/src/database.rs) have no serde(rename_all), so
+// serde emits the field names exactly as declared: snake_case.
+// ---------------------------------------------------------------------------
+
+export interface PlaylistWire {
+  id: string
+  name: string
+  description: string | null
+  source: string
+  source_id: string
+  cover_url: string | null
+  track_count: number
+  is_public: boolean
+  is_collaborative: boolean
+  owner_id: string | null
+  synced_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TrackWire {
+  id: string
+  playlist_id: string | null
+  position: number | null
+  title: string
+  artists: string
+  album: string | null
+  album_id: string | null
+  duration_ms: number
+  isrc: string | null
+  source: string
+  source_id: string
+  source_uri: string | null
+  cover_url: string | null
+  local_path: string | null
+  quality: string | null
+  bit_depth: number | null
+  sample_rate: number | null
+  file_size: number | null
+  downloaded_at: string | null
+  play_count: number
+  last_played_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export function toPlaylist(w: PlaylistWire): Playlist {
+  return {
+    id: w.id,
+    name: w.name,
+    description: w.description ?? undefined,
+    source: w.source,
+    sourceId: w.source_id,
+    coverUrl: w.cover_url ?? undefined,
+    trackCount: w.track_count,
+    isPublic: w.is_public,
+    isCollaborative: w.is_collaborative,
+    ownerId: w.owner_id ?? undefined,
+    syncedAt: w.synced_at ?? undefined,
+    createdAt: w.created_at,
+    updatedAt: w.updated_at,
+  }
+}
+
+export function toTrack(w: TrackWire): Track {
+  return {
+    id: w.id,
+    playlistId: w.playlist_id ?? undefined,
+    position: w.position ?? undefined,
+    title: w.title,
+    artists: w.artists,
+    album: w.album ?? undefined,
+    albumId: w.album_id ?? undefined,
+    durationMs: w.duration_ms,
+    isrc: w.isrc ?? undefined,
+    source: w.source,
+    sourceId: w.source_id,
+    sourceUri: w.source_uri ?? undefined,
+    coverUrl: w.cover_url ?? undefined,
+    localPath: w.local_path ?? undefined,
+    quality: w.quality ?? undefined,
+    bitDepth: w.bit_depth ?? undefined,
+    sampleRate: w.sample_rate ?? undefined,
+    fileSize: w.file_size ?? undefined,
+    downloadedAt: w.downloaded_at ?? undefined,
+    playCount: w.play_count,
+    lastPlayedAt: w.last_played_at ?? undefined,
+    createdAt: w.created_at,
+    updatedAt: w.updated_at,
+  }
+}
+
 interface LibraryStore {
   playlists: Playlist[]
   currentPlaylistTracks: Track[]
@@ -88,8 +182,8 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   getPlaylists: async (source) => {
     try {
-      const playlists = await invoke<Playlist[]>('library_get_playlists', { source })
-      set({ playlists })
+      const wire = await invoke<PlaylistWire[]>('library_get_playlists', { source })
+      set({ playlists: wire.map(toPlaylist) })
     } catch (error) {
       console.error('Failed to get playlists:', error)
     }
@@ -97,8 +191,8 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   getPlaylistTracks: async (playlistId) => {
     try {
-      const tracks = await invoke<Track[]>('library_get_playlist_tracks', { playlist_id: playlistId })
-      set({ currentPlaylistTracks: tracks })
+      const wire = await invoke<TrackWire[]>('library_get_playlist_tracks', { playlist_id: playlistId })
+      set({ currentPlaylistTracks: wire.map(toTrack) })
     } catch (error) {
       console.error('Failed to get playlist tracks:', error)
     }
@@ -106,7 +200,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   createPlaylist: async (name, description, isPublic) => {
     try {
-      const playlist = await invoke<Playlist>('library_create_playlist', { name, description, is_public: isPublic })
+      const playlist = toPlaylist(await invoke<PlaylistWire>('library_create_playlist', { name, description, is_public: isPublic }))
       set({ playlists: [...get().playlists, playlist] })
       return playlist
     } catch (error) {
@@ -117,7 +211,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   updatePlaylist: async (playlistId, name, description, isPublic) => {
     try {
-      const playlist = await invoke<Playlist>('library_update_playlist', { playlist_id: playlistId, name, description, is_public: isPublic })
+      const playlist = toPlaylist(await invoke<PlaylistWire>('library_update_playlist', { playlist_id: playlistId, name, description, is_public: isPublic }))
       set({ playlists: get().playlists.map(p => p.id === playlistId ? playlist : p) })
       return playlist
     } catch (error) {
@@ -155,7 +249,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   getDownloadedTracks: async () => {
     try {
-      const tracks = await invoke<Track[]>('library_get_downloaded_tracks')
+      const tracks = (await invoke<TrackWire[]>('library_get_downloaded_tracks')).map(toTrack)
       set({ downloadedTracks: tracks })
     } catch (error) {
       console.error('Failed to get downloaded tracks:', error)
@@ -164,7 +258,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
 
   getRecentlyPlayed: async (limit = 50) => {
     try {
-      const tracks = await invoke<Track[]>('library_get_recently_played', { limit })
+      const tracks = (await invoke<TrackWire[]>('library_get_recently_played', { limit })).map(toTrack)
       set({ recentlyPlayed: tracks })
     } catch (error) {
       console.error('Failed to get recently played:', error)
