@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
-import { Sidebar } from './components/Sidebar'
+import Sidebar from './components/Sidebar'
 import { MainView } from './components/MainView'
 import { PlayerBar } from './components/PlayerBar'
 import { TitleBar } from './components/TitleBar'
@@ -15,7 +15,7 @@ function App() {
   const [initialized, setInitialized] = useState(false)
   const [windowMaximized, setWindowMaximized] = useState(false)
   
-  const { checkAuth, isAuthenticated } = useAuthStore()
+  const { checkAuth, authenticated } = useAuthStore()
   const { initializePlayback } = usePlaybackStore()
   const { loadLibrary } = useLibraryStore()
   const { loadSettings } = useSettingsStore()
