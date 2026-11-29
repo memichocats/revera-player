@@ -245,9 +245,6 @@ export const SettingsView: React.FC = () => {
           )}
         </div>
       </section>
-    </div>
-  )
-}
 
       <section>
         <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
