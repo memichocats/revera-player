@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { invoke } from '@tauri-apps/api/core'
-import { Search, ChevronLeft, Music, ListMusic, User, Album, Grid, List, Filter, Loader2, ExternalLink } from 'lucide-react'
+import { Search, ChevronLeft, Music, ListMusic, User, Album, Grid, List, Filter, Loader2, ExternalLink, Play } from 'lucide-react'
 import { usePlaybackStore } from '../../store/playbackStore'
 
 type SourceType = 'spotify' | 'ytmusic'
@@ -30,7 +30,7 @@ export const SourceView: React.FC = () => {
     ytmusic: { name: 'YouTube Music', icon: '🔴', color: 'text-red-400' },
   }
 
-  const currentSource = sourceInfo[sourceId || 'spotify']
+  const currentSource = sourceInfo[sourceId === 'ytmusic' ? 'ytmusic' : 'spotify']
 
   useEffect(() => {
     checkYTMusicAuth()
@@ -187,8 +187,8 @@ export const SourceView: React.FC = () => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && handleSearch((e.target as HTMLInputElement).value)}
               placeholder={`Buscar en ${currentSource.name}...`}
               className="w-full px-12 py-3 pl-12 bg-gray-800/50 border border-gray-700 rounded-full text-white placeholder-gray-500 focus:outline-none focus:border-green-500 focus:bg-gray-800"
             />
