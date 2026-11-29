@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Search, Music, Album, User, ListMusic, X, Filter, Loader2 } from 'lucide-react'
+import { Search, Music, Album, User, ListMusic, X, Filter, Loader2, Clock } from 'lucide-react'
 import { useLibraryStore } from '../../store/libraryStore'
 
 interface SearchResult {
@@ -252,7 +252,7 @@ const GridResults: React.FC<{ items: SearchResult[]; type: string }> = ({ items,
   </div>
 )
 
-function formatDuration(ms: number): string {
+export function formatDuration(ms: number): string {
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.floor((ms % 60000) / 1000)
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
