@@ -21,7 +21,6 @@ export const PlayerBar: React.FC = () => {
     setVolume, 
     setRepeat, 
     setShuffle,
-    togglePlay,
     updateProgress,
     setPlaying
   } = usePlaybackStore()
@@ -118,7 +117,7 @@ export const PlayerBar: React.FC = () => {
           </button>
           
           <button 
-            onClick={state.playing ? pause : play}
+            onClick={() => { state.playing ? pause() : play() }}
             className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform shadow-lg"
             aria-label={state.playing ? 'Pausar' : 'Reproducir'}
           >
