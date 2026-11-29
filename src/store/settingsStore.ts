@@ -132,7 +132,7 @@ export const useSettingsStore = create<SettingsStore>()(
               const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
               document.documentElement.classList.add(prefersDark ? 'dark' : 'light')
             } else {
-              document.documentElement.classList.add(value)
+              document.documentElement.classList.add(String(value))
             }
           }
         } catch (error) {
