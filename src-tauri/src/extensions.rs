@@ -137,7 +137,9 @@ impl ExtensionHost {
 
         // Set up globals (Context::with is synchronous too)
         context.with(|ctx| {
-            Self::setup_globals(ctx, &manifest)
+            // `Ctx` is not `Copy`, and `setup_globals` takes it by value, so
+            // hand it a clone and keep the original for the script eval.
+            Self::setup_globals(ctx.clone(), &manifest)
                 .and_then(|()| ctx.eval::<(), _>(script.as_str()).map_err(Into::into))
                 .unwrap_or_else(|e| tracing::error!("Extension init failed: {}", e));
         });
@@ -187,14 +189,14 @@ impl ExtensionHost {
         let myspoti = Object::new(ctx.clone())?;
 
         // myspoti.provide(hook_name, fn)
-        let provide = Function::new(ctx.clone(), move |_ctx, hook_name: String, func: Function| {
+        let provide = Function::new(ctx.clone(), move |_ctx: Ctx, hook_name: String, func: Function| {
             // Store hook for later invocation
             Ok::<_, rquickjs::Error>(())
         })?;
         myspoti.set("provide", provide)?;
 
         // myspoti.on(event_name, fn)
-        let on = Function::new(ctx.clone(), move |_ctx, event: String, func: Function| {
+        let on = Function::new(ctx.clone(), move |_ctx: Ctx, event: String, func: Function| {
             Ok::<_, rquickjs::Error>(())
         })?;
         myspoti.set("on", on)?;
