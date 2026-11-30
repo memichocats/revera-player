@@ -8,10 +8,23 @@ interface TitleBarProps {
   onMaximizeChange: (maximized: boolean) => void
 }
 
+/**
+ * `getCurrentWindow()` touches the window API's internals, which do not exist
+ * outside the Tauri runtime. Calling it during render made React unmount the
+ * whole tree (black screen), so resolve it lazily and tolerate its absence.
+ */
+function safeWindow(): ReturnType<typeof getCurrentWindow> | null {
+  try {
+    return getCurrentWindow()
+  } catch {
+    return null
+  }
+}
+
 export const TitleBar: React.FC<TitleBarProps> = ({ onMaximizeChange }) => {
   const { settings } = useSettingsStore()
   const draggableRef = useRef<HTMLDivElement>(null)
-  const appWindow = getCurrentWindow()
+  const appWindow = safeWindow()
 
   const handleMinimize = async () => {
     await invoke('window_minimize')
@@ -19,7 +32,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onMaximizeChange }) => {
 
   const handleMaximize = async () => {
     await invoke('window_maximize')
-    const maximized = await appWindow.isMaximized()
+    const maximized = (await appWindow?.isMaximized()) ?? false
     onMaximizeChange(maximized)
   }
 
@@ -33,11 +46,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onMaximizeChange }) => {
 
   useEffect(() => {
     const checkMaximized = async () => {
-      const maximized = await appWindow.isMaximized()
+      const maximized = (await appWindow?.isMaximized()) ?? false
       onMaximizeChange(maximized)
     }
     checkMaximized()
-  }, [onMaximizeChange])
+  }, [onMaximizeChange, appWindow])
 
   return (
     <div
