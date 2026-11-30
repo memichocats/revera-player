@@ -1,7 +1,8 @@
 //! Mornye sidecar process management
 
 use std::sync::Arc;
-use tokio::process::{Command, Stdio};
+use std::process::Stdio;
+use tokio::process::Command;
 use std::path::PathBuf;
 use tokio::sync::Mutex;
 use tokio::process::Child;
@@ -50,7 +51,7 @@ impl MornyeSidecar {
         let mornye_exe = self.find_or_install_mornye(app).await?;
         
         let child = Command::new(&mornye_exe)
-            .args(["--web", "--port", self.port.to_string()])
+            .args(["--web", "--port", &self.port.to_string()])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true)
@@ -87,13 +88,13 @@ impl MornyeSidecar {
             match client.get(&url).timeout(std::time::Duration::from_secs(2)).send().await {
                 Ok(resp) if resp.status().is_success() => {
                     let json: serde_json::Value = resp.json().await.unwrap_or_default();
-                    (process_guard.as_ref().map(|c| c.id()), Some("healthy".to_string()), None)
+                    (process_guard.as_ref().and_then(|c| c.id()), Some("healthy".to_string()), None)
                 }
                 Ok(resp) => {
-                    (process_guard.as_ref().map(|c| c.id()), Some("unhealthy".to_string()), Some(format!("HTTP {}", resp.status())))
+                    (process_guard.as_ref().and_then(|c| c.id()), Some("unhealthy".to_string()), Some(format!("HTTP {}", resp.status())))
                 }
                 Err(e) => {
-                    (process_guard.as_ref().map(|c| c.id()), Some("unreachable".to_string()), Some(e.to_string()))
+                    (process_guard.as_ref().and_then(|c| c.id()), Some("unreachable".to_string()), Some(e.to_string()))
                 }
             }
         } else {
