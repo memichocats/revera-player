@@ -91,11 +91,16 @@ impl YTMusicAuth {
         let (tx, rx) = oneshot::channel();
         *self.pending_auth.lock() = Some(tx);
 
-        // Create auth window
+        // Clone for the navigation callback, which gets moved into the builder
+        let auth_clone = self.clone_for_callback();
+
+        // Create auth window. In Tauri 2 `on_navigation` only exists on
+        // `WebviewWindowBuilder`, so the listener has to be chained before
+        // `.build()`. Returning `true` lets the navigation proceed.
         let window = WebviewWindowBuilder::new(
             &self.app_handle,
             "ytmusic-auth",
-            WebviewUrl::External(Self::SIGN_IN_URL.to_string()),
+            WebviewUrl::External(Url::parse(Self::SIGN_IN_URL)?),
         )
         .title("Iniciar sesión en YouTube Music")
         .inner_size(500.0, 700.0)
@@ -104,14 +109,10 @@ impl YTMusicAuth {
         .minimizable(false)
         .decorations(true)
         .always_on_top(true)
-        .build()?;
-
-        // Set up navigation listener
-        let auth_clone = self.clone_for_callback();
-        window.on_navigation(move |url| {
+        .on_navigation(move |url| {
             let url_str = url.to_string();
             tracing::debug!("YTMusic auth navigation: {}", url_str);
-            
+
             // Check if we've reached YouTube Music (sign-in complete)
             if Self::is_sign_in_done(&url_str) {
                 tracing::info!("YouTube Music sign-in detected: {}", url_str);
@@ -119,17 +120,23 @@ impl YTMusicAuth {
                 std::thread::sleep(std::time::Duration::from_millis(500));
                 auth_clone.extract_cookies_and_complete();
             }
-        });
+            true
+        })
+        .build()?;
 
         *self.auth_window.lock() = Some(window);
 
-        // Wait for completion with timeout
+        // Wait for completion with timeout. The channel payload is itself a
+        // `Result<String, crate::Error>` (the cookie header, or why extracting
+        // it failed), so a successful receive adds one `Result` layer on top of
+        // the timeout's own: Ok(Ok(Ok(cookies))) / Ok(Ok(Err(e))) / Ok(Err(_)).
         match tokio::time::timeout(std::time::Duration::from_secs(180), rx).await {
-            Ok(Ok(cookies)) => {
+            Ok(Ok(Ok(cookies))) => {
                 self.save_cookies(&cookies).await?;
                 Ok(())
             }
-            Ok(Err(e)) => Err(e),
+            Ok(Ok(Err(e))) => Err(e),
+            Ok(Err(e)) => Err(crate::Error::Recv(e)),
             Err(_) => {
                 self.close_auth_window().await;
                 Err(crate::Error::Timeout("YouTube Music sign-in timed out".to_string()))
@@ -310,7 +317,7 @@ impl YTMusicAuth {
         
         // Also clear from WebView
         if let Some(window) = self.app_handle.get_webview_window("ytmusic-auth") {
-            let _ = window.eval("document.cookie.split(';').forEach(c => document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/'));").await;
+            let _ = window.eval("document.cookie.split(';').forEach(c => document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/'));");
         }
 
         let mut state = self.state.lock();
@@ -334,7 +341,8 @@ impl YTMusicAuth {
     }
 
     fn decrypt_cookies(&self, encrypted: &str) -> Result<YTMusicCookies> {
-        let json = String::from_utf8(base64::decode(encrypted)?)?;
+        let json = String::from_utf8(base64::decode(encrypted)?)
+            .map_err(|e| crate::Error::DecryptionError(e.to_string()))?;
         Ok(serde_json::from_str(&json)?)
     }
 
@@ -356,6 +364,7 @@ impl Clone for YTMusicAuth {
         Self {
             app_handle: self.app_handle.clone(),
             db: self.db.clone(),
+            shared_cookies: self.shared_cookies.clone(),
             state: self.state.clone(),
             auth_window: self.auth_window.clone(),
             pending_auth: self.pending_auth.clone(),
