@@ -61,6 +61,8 @@ impl YTMusicClient {
         let mut headers = HeaderMap::new();
         headers.insert(USER_AGENT, HeaderValue::from_str(&self.config.user_agent)?);
         headers.insert(ORIGIN, HeaderValue::from_str("https://music.youtube.com")?);
+        // InnerTube's WEB_REMIX client sends X-Origin alongside Origin.
+        headers.insert("X-Origin", HeaderValue::from_static("https://music.youtube.com"));
         headers.insert(REFERER, HeaderValue::from_str("https://music.youtube.com/")?);
         headers.insert(CONTENT_TYPE, HeaderValue::from_str("application/json")?);
         headers.insert("X-Goog-AuthUser", HeaderValue::from_static("0"));
@@ -80,10 +82,19 @@ impl YTMusicClient {
     }
 
     fn extract_sapisid(&self, cookie: &str) -> Option<String> {
+        // Split on the FIRST '=' only: cookie values can contain '=' themselves.
         for part in cookie.split(';') {
             let part = part.trim();
-            if part.starts_with("SAPISID=") || part.starts_with("__Secure-3PAPISID=") {
-                return Some(part.split('=').nth(1)?.to_string());
+            if let Some(eq) = part.find('=') {
+                let name = &part[..eq];
+                let value = &part[eq + 1..];
+                if name.eq_ignore_ascii_case("SAPISID")
+                    || name.eq_ignore_ascii_case("__Secure-3PAPISID")
+                {
+                    if !value.is_empty() {
+                        return Some(value.to_string());
+                    }
+                }
             }
         }
         None
@@ -117,11 +128,16 @@ impl YTMusicClient {
         let headers = self.build_headers(&cookie)?;
         
         let mut url = format!("{}/{}", self.base_url, endpoint);
+        let mut params: Vec<(String, String)> = vec![("prettyPrint".to_string(), "false".to_string())];
         if let Some(q) = query {
-            let query_string: Vec<String> = q.iter().map(|(k, v)| format!("{}={}", k, v)).collect();
-            url.push('?');
-            url.push_str(&query_string.join("&"));
+            params.extend(q);
         }
+        let query_string: Vec<String> = params
+            .iter()
+            .map(|(k, v)| format!("{}={}", urlencoding::encode(k), urlencoding::encode(v)))
+            .collect();
+        url.push('?');
+        url.push_str(&query_string.join("&"));
         
         // Merge context into body
         if let Value::Object(ref mut map) = body {
