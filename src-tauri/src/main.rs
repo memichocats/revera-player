@@ -42,6 +42,7 @@ use settings::Settings;
 use library::LibraryManager;
 use playback::PlaybackController;
 use error::Result;
+pub use error::Error;
 
 /// Application state shared across all commands
 pub struct AppState {
@@ -53,7 +54,7 @@ pub struct AppState {
     pub mornye: MornyeClient,
     pub extensions: ExtensionHost,
     pub mornye_sidecar: MornyeSidecar,
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
     pub library: LibraryManager,
     pub playback: PlaybackController,
 }
@@ -81,7 +82,7 @@ async fn main() -> Result<()> {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_global_shortcut::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_positioner::init())
         .setup(|app| {
@@ -203,6 +204,8 @@ async fn main() -> Result<()> {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    Ok(())
 }
 
 /// Initialize all application state components
@@ -306,11 +309,13 @@ fn setup_window_handlers(handle: &AppHandle) {
     let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
         if let Some(window) = handle.get_webview_window("main") {
+            // `window` is moved into the closure, so clone it for the handler.
+            let window_for_event = window.clone();
             let _ = window.on_window_event(move |event| {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     // Hide to tray instead of closing
                     api.prevent_close();
-                    let _ = window.hide();
+                    let _ = window_for_event.hide();
                 }
             });
         }
