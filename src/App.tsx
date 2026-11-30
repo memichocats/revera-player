@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { BrowserRouter } from 'react-router-dom'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
 import Sidebar from './components/Sidebar'
@@ -71,27 +72,30 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen bg-black overflow-hidden">
-      {/* Title Bar (Windows custom title bar) */}
-      <TitleBar onMaximizeChange={setWindowMaximized} />
-      
-      {/* Main App Layout */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Sidebar + Main Content */}
-        <div className="flex-1 flex overflow-hidden">
-          <Sidebar />
-          
-          {/* Vertical divider */}
-          <div className="w-px bg-gray-800 hidden lg:block" />
-          
-          {/* Main View */}
-          <MainView />
+    // Sidebar (NavLink/useLocation) and MainView (Routes/useParams) need a Router.
+    <BrowserRouter>
+      <div className="flex h-screen w-screen bg-black overflow-hidden">
+        {/* Title Bar (Windows custom title bar) */}
+        <TitleBar onMaximizeChange={setWindowMaximized} />
+
+        {/* Main App Layout */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Sidebar + Main Content */}
+          <div className="flex-1 flex overflow-hidden">
+            <Sidebar />
+
+            {/* Vertical divider */}
+            <div className="w-px bg-gray-800 hidden lg:block" />
+
+            {/* Main View */}
+            <MainView />
+          </div>
+
+          {/* Player Bar */}
+          <PlayerBar />
         </div>
-        
-        {/* Player Bar */}
-        <PlayerBar />
       </div>
-    </div>
+    </BrowserRouter>
   )
 }
 
