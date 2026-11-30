@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, Heart, Download, ListMusic, ChevronRight, MoreHorizontal, Filter, Grid, List } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
@@ -14,8 +14,12 @@ export const LibraryView: React.FC = () => {
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
   
-  const { playlists, getPlaylists, getDownloadedTracks, createPlaylist } = useLibraryStore()
+  const { playlists, folders, getPlaylists, getDownloadedTracks, createPlaylist, getFolders } = useLibraryStore()
   const { play } = usePlaybackStore()
+
+  useEffect(() => {
+    getFolders()
+  }, [getFolders])
 
   const handleCreatePlaylist = async () => {
     if (!newPlaylistName.trim()) return
@@ -124,8 +128,9 @@ export const LibraryView: React.FC = () => {
               </div>
 
               {viewMode === 'grid' ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                  {filteredPlaylists.map(playlist => (
+                (() => {
+                  // Group by folder, folders first, loose playlists last.
+                  const renderCard = (playlist: Playlist) => (
                     <Link key={playlist.id} to={`/playlist/${playlist.id}`} className="group">
                       <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-800 group-hover:scale-105 transition-transform duration-200">
                         {playlist.coverUrl ? (
@@ -136,7 +141,7 @@ export const LibraryView: React.FC = () => {
                           </div>
                         )}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <button 
+                          <button
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); handlePlayPlaylist(playlist) }}
                             className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center text-black hover:bg-green-400 transform group-hover:scale-110 transition-transform"
                           >
@@ -152,8 +157,38 @@ export const LibraryView: React.FC = () => {
                       <h3 className="text-sm font-medium text-white mt-2 truncate">{playlist.name}</h3>
                       <p className="text-xs text-gray-400 truncate">{playlist.trackCount} canciones</p>
                     </Link>
-                  ))}
-                </div>
+                  )
+
+                  const renderFolder = (name: string, items: Playlist[]) =>
+                    items.length === 0 ? null : (
+                      <section key={name} className="mb-8">
+                        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                          {name === 'Sin carpeta' ? (
+                            <ListMusic className="w-4 h-4" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" />
+                          )}
+                          {name}
+                          <span className="text-gray-600 font-normal normal-case tracking-normal">
+                            {items.length} {items.length === 1 ? 'playlist' : 'playlists'}
+                          </span>
+                        </h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                          {items.map(renderCard)}
+                        </div>
+                      </section>
+                    )
+
+                  const inFolder = (id: string) => filteredPlaylists.filter((p) => p.folderId === id)
+                  const loose = filteredPlaylists.filter((p) => !p.folderId)
+
+                  return (
+                    <div>
+                      {folders.map((f) => renderFolder(f.name, inFolder(f.id)))}
+                      {renderFolder('Sin carpeta', loose)}
+                    </div>
+                  )
+                })()
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
