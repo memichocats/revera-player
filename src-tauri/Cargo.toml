@@ -53,6 +53,7 @@ uuid = { version = "1.6", features = ["v4", "serde", "fast-rng"] }
 
 # Crypto / auth helpers
 base64 = "0.21"
+urlencoding = "2.1"
 sha1 = "0.10"
 rand = "0.8"
 
