@@ -27,6 +27,7 @@ impl Default for MornyeConfig {
 }
 
 /// Mornye client
+#[derive(Debug, Clone)]
 pub struct MornyeClient {
     client: Client,
     config: MornyeConfig,
@@ -103,7 +104,7 @@ impl MornyeClient {
         let response: Value = self.get("/downloads").await?;
         response.get("jobs")
             .and_then(|v| v.as_array())
-            .map(|arr| arr.iter().filter_map(|v| serde_json::from_value(v.clone()).ok()).collect())
+            .map(|arr| arr.iter().filter_map(|v| serde_json::from_value::<MornyeDownloadJob>(v.clone()).ok()).collect::<Vec<_>>())
             .unwrap_or_default()
             .pipe(Ok)
     }
