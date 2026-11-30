@@ -46,12 +46,52 @@ export const SearchView: React.FC = () => {
 
       // Parse Spotify results
       if (spotifyResults.status === 'fulfilled') {
-        // Transform Spotify results
+        const data = spotifyResults.value
+        ;(data?.tracks ?? []).forEach((t: any) => {
+          combinedResults.push({
+            id: `spotify-${t.id}`,
+            name: t.name ?? 'Sin título',
+            type: 'track',
+            artists: t.artists ?? '',
+            album: t.album,
+            durationMs: t.durationMs,
+            uri: t.uri,
+          })
+        })
+        ;(data?.albums ?? []).forEach((a: any) => {
+          combinedResults.push({ id: `spotify-${a.id}`, name: a.name ?? 'Sin título', type: 'album', artists: a.artists ?? '' })
+        })
+        ;(data?.artists ?? []).forEach((a: any) => {
+          combinedResults.push({ id: `spotify-${a.id}`, name: a.name ?? 'Sin título', type: 'artist' })
+        })
+        ;(data?.playlists ?? []).forEach((p: any) => {
+          combinedResults.push({ id: `spotify-${p.id}`, name: p.name ?? 'Sin título', type: 'playlist' })
+        })
       }
 
-      // Parse YouTube Music results
+      // Parse YouTube Music results, de-duplicating by name+artists
+      const seen = new Set(combinedResults.map((r) => `${r.type}:${r.name}:${r.artists ?? ''}`))
       if (ytmusicResults.status === 'fulfilled') {
-        // Transform YTMusic results
+        const data = ytmusicResults.value
+        const push = (item: any, type: SearchResult['type']) => {
+          const key = `${type}:${item.name}:${item.artists ?? ''}`
+          if (seen.has(key)) return
+          seen.add(key)
+          combinedResults.push({
+            id: `ytmusic-${item.id}`,
+            name: item.name ?? 'Sin título',
+            type,
+            artists: item.artists ?? '',
+            album: item.album,
+            coverUrl: item.coverUrl,
+            durationMs: item.durationMs,
+            uri: item.uri,
+          })
+        }
+        ;(data?.tracks ?? []).forEach((t: any) => push(t, 'track'))
+        ;(data?.albums ?? []).forEach((a: any) => push(a, 'album'))
+        ;(data?.artists ?? []).forEach((a: any) => push(a, 'artist'))
+        ;(data?.playlists ?? []).forEach((p: any) => push(p, 'playlist'))
       }
 
       setResults(combinedResults)
