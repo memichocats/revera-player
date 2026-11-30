@@ -31,7 +31,7 @@ pub struct QueueItem {
 pub struct PlaybackController {
     audio: Arc<AudioEngine>,
     library: Arc<LibraryManager>,
-    settings: Arc<AppSettings>,
+    settings: Arc<Settings>,
     
     // Queue management
     queue: Arc<Mutex<VecDeque<QueueItem>>>,
@@ -275,7 +275,7 @@ impl PlaybackController {
             let queue = self.queue.lock().await;
             let mut indices: Vec<usize> = (0..queue.len()).collect();
             use rand::seq::SliceRandom;
-            indices.shuffle(&mut rand::rng());
+            indices.shuffle(&mut rand::thread_rng());
             *self.shuffle_indices.lock().await = indices;
         } else {
             self.shuffle_indices.lock().await.clear();
@@ -331,7 +331,7 @@ impl PlaybackController {
         Ok(self.audio.get_playback_state())
     }
 
-    async fn restore_session(&self) -> Result<()> {
+    pub async fn restore_session(&self) -> Result<()> {
         // Restore queue, position, etc. from database
         Ok(())
     }
