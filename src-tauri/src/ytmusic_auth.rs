@@ -75,15 +75,6 @@ impl YTMusicAuth {
     const MUSIC_URL: &'static str = "https://music.youtube.com/";
     const YOUTUBE_URL: &'static str = "https://www.youtube.com/";
     
-    // Cookie domains we care about
-    const COOKIE_DOMAINS: &'static [&'static str] = &[
-        "music.youtube.com",
-        "www.youtube.com",
-        "youtube.com",
-        ".google.com",
-        "accounts.google.com",
-    ];
-
     pub fn new(app_handle: AppHandle, db: Arc<Database>, shared_cookies: Arc<Mutex<Option<String>>>) -> Self {
         Self {
             app_handle: app_handle.clone(),
@@ -146,9 +137,12 @@ impl YTMusicAuth {
         }
     }
 
-    /// Check if sign-in is complete (reached music.youtube.com)
+    /// Check if sign-in is complete (reached music.youtube.com).
+    /// Accepts the bare origin as well as any path under it, matching how the
+    /// web app itself detects it (Revera's `signInDone`).
     fn is_sign_in_done(url: &str) -> bool {
-        url == Self::MUSIC_URL || url.starts_with(Self::MUSIC_URL)
+        let origin = Self::MUSIC_URL.trim_end_matches('/');
+        url == origin || url.starts_with(&format!("{}/", origin))
     }
 
     /// Extract cookies from the WebView
@@ -172,45 +166,45 @@ impl YTMusicAuth {
         });
     }
 
-    /// Get cookies from the WebView using Tauri's cookie API
+    /// Get cookies from the WebView.
+    ///
+    /// Tauri 2 exposes cookies on the webview window itself (`WebviewWindow::cookies`),
+    /// returning every cookie in the runtime's store including HTTP-only and secure
+    /// ones. Note the documented caveat: on Windows this deadlocks inside a
+    /// synchronous command or event handler, which is why the caller runs it from a
+    /// spawned task rather than inline.
     async fn get_webview_cookies(app_handle: &AppHandle) -> Result<String> {
-        // Use Tauri's cookie manager to get cookies for YouTube Music domains
-        let mut all_cookies = Vec::new();
-        
-        for domain in Self::COOKIE_DOMAINS {
-            if let Ok(cookies) = app_handle.cookie_manager().get_cookies(domain).await {
-                for cookie in cookies {
-                    // Only keep relevant cookies
-                    let name = cookie.name().to_lowercase();
-                    if name.contains("sapisid") || name.contains("sid") || name.contains("auth") || name.contains("session") {
-                        all_cookies.push(format!("{}={}", cookie.name(), cookie.value()));
-                    }
-                }
+        let window = app_handle
+            .get_webview_window("ytmusic-auth")
+            .ok_or_else(|| crate::Error::AuthFailed("Sign-in window is gone".to_string()))?;
+
+        let cookies = window.cookies()?;
+
+        // Keep the cookies the InnerTube session needs. Everything lives under
+        // Google's domains, so an allow-list by name is enough.
+        let mut all_cookies: Vec<String> = Vec::new();
+        for cookie in cookies {
+            let name = cookie.name().to_lowercase();
+            let keep = name.contains("sapisid")
+                || name == "sid"
+                || name == "hsid"
+                || name == "ssid"
+                || name == "apisid"
+                || name == "login_info"
+                || name == "pref"
+                || name == "__secure-1psid"
+                || name == "__secure-3psid";
+            if keep {
+                all_cookies.push(format!("{}={}", cookie.name(), cookie.value()));
             }
         }
-        
-        // Also try to get all cookies from the auth window's context
-        // Tauri 2 doesn't have direct WebView cookie access yet, so we'll use a workaround
-        // by injecting JavaScript to extract cookies
-        
+
         if all_cookies.is_empty() {
-            // Fallback: try to get from the auth window via eval
-            if let Some(window) = app_handle.get_webview_window("ytmusic-auth") {
-                let script = r#"
-                    (function() {
-                        return document.cookie;
-                    })()
-                "#;
-                if let Ok(result) = window.eval(script).await {
-                    if let Some(cookie_str) = result.as_str() {
-                        if !cookie_str.is_empty() {
-                            return Ok(cookie_str.to_string());
-                        }
-                    }
-                }
-            }
+            return Err(crate::Error::AuthFailed(
+                "No YouTube Music cookies found after sign-in".to_string(),
+            ));
         }
-        
+
         Ok(all_cookies.join("; "))
     }
 
