@@ -141,6 +141,7 @@ impl From<DbTrack> for Track {
 }
 
 /// Library manager
+#[derive(Clone)]
 pub struct LibraryManager {
     db: Arc<Database>,
     mornye: Arc<MornyeClient>,
