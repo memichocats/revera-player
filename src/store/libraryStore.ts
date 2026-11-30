@@ -15,6 +15,16 @@ export interface Playlist {
   syncedAt?: string
   createdAt: string
   updatedAt: string
+  /** Folder this playlist sits in; undefined means it is at the root. */
+  folderId?: string
+}
+
+/** A user-made folder grouping playlists. */
+export interface Folder {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface Track {
@@ -61,6 +71,7 @@ export interface PlaylistWire {
   is_collaborative: boolean
   owner_id: string | null
   synced_at: string | null
+  folder_id?: string | null
   created_at: string
   updated_at: string
 }
@@ -106,6 +117,7 @@ export function toPlaylist(w: PlaylistWire): Playlist {
     syncedAt: w.synced_at ?? undefined,
     createdAt: w.created_at,
     updatedAt: w.updated_at,
+    folderId: w.folder_id ?? undefined,
   }
 }
 
@@ -139,6 +151,7 @@ export function toTrack(w: TrackWire): Track {
 
 interface LibraryStore {
   playlists: Playlist[]
+  folders: Folder[]
   currentPlaylistTracks: Track[]
   downloadedTracks: Track[]
   recentlyPlayed: Track[]
@@ -148,7 +161,7 @@ interface LibraryStore {
   loadLibrary: () => Promise<void>
   getPlaylists: (source?: string) => Promise<void>
   getPlaylistTracks: (playlistId: string) => Promise<void>
-  createPlaylist: (name: string, description?: string, isPublic?: boolean) => Promise<Playlist>
+  createPlaylist: (name: string, description?: string, isPublic?: boolean, folderId?: string) => Promise<Playlist>
   updatePlaylist: (playlistId: string, name?: string, description?: string, isPublic?: boolean) => Promise<Playlist>
   deletePlaylist: (playlistId: string) => Promise<void>
   importSpotifyPlaylists: () => Promise<void>
@@ -156,10 +169,17 @@ interface LibraryStore {
   getDownloadedTracks: () => Promise<void>
   getRecentlyPlayed: (limit?: number) => Promise<void>
   queueDownload: (track: Track, quality: string) => Promise<string>
+
+  getFolders: () => Promise<void>
+  createFolder: (name: string) => Promise<Folder>
+  renameFolder: (folderId: string, name: string) => Promise<void>
+  deleteFolder: (folderId: string) => Promise<void>
+  movePlaylistToFolder: (playlistId: string, folderId?: string) => Promise<void>
 }
 
 export const useLibraryStore = create<LibraryStore>((set, get) => ({
   playlists: [],
+  folders: [],
   currentPlaylistTracks: [],
   downloadedTracks: [],
   recentlyPlayed: [],
@@ -262,6 +282,64 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
       set({ recentlyPlayed: tracks })
     } catch (error) {
       console.error('Failed to get recently played:', error)
+    }
+  },
+
+  getFolders: async () => {
+    try {
+      const folders = await invoke<Folder[]>('library_get_folders')
+      set({ folders })
+    } catch (error) {
+      console.error('Failed to get folders:', error)
+    }
+  },
+
+  createFolder: async (name) => {
+    try {
+      const folder = await invoke<Folder>('library_create_folder', { name })
+      set({ folders: [...get().folders, folder] })
+      return folder
+    } catch (error) {
+      console.error('Failed to create folder:', error)
+      throw error
+    }
+  },
+
+  renameFolder: async (folderId, name) => {
+    try {
+      await invoke('library_rename_folder', { folder_id: folderId, name })
+      set({
+        folders: get().folders.map((f) => (f.id === folderId ? { ...f, name, updatedAt: new Date().toISOString() } : f)),
+      })
+    } catch (error) {
+      console.error('Failed to rename folder:', error)
+      throw error
+    }
+  },
+
+  deleteFolder: async (folderId) => {
+    try {
+      // Playlists inside move back to the root rather than being deleted.
+      await invoke('library_delete_folder', { folder_id: folderId })
+      set({
+        folders: get().folders.filter((f) => f.id !== folderId),
+        playlists: get().playlists.map((p) => (p.folderId === folderId ? { ...p, folderId: undefined } : p)),
+      })
+    } catch (error) {
+      console.error('Failed to delete folder:', error)
+      throw error
+    }
+  },
+
+  movePlaylistToFolder: async (playlistId, folderId) => {
+    try {
+      await invoke('library_move_playlist', { playlist_id: playlistId, folder_id: folderId ?? null })
+      set({
+        playlists: get().playlists.map((p) => (p.id === playlistId ? { ...p, folderId } : p)),
+      })
+    } catch (error) {
+      console.error('Failed to move playlist:', error)
+      throw error
     }
   },
 
