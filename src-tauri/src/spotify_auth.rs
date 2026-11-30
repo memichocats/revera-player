@@ -139,7 +139,15 @@ impl SpotifyAuth {
             .set_pkce_challenge(challenge)
             .url();
 
-        // Open auth window
+        // Intercept the OAuth redirect. Nothing listens on 127.0.0.1:8888, so
+        // without this the WebView would just fail to load the callback and the
+        // flow would stall with no code ever exchanged.
+        let redirect_clone = self.clone_for_callback();
+
+        // Open auth window. In Tauri 2, `on_navigation` only exists on
+        // `WebviewWindowBuilder` (it consumes and returns the builder and
+        // returning `false` cancels the navigation), so the closure must be
+        // part of the builder chain before `.build()`.
         let window = WebviewWindowBuilder::new(
             &self.app_handle,
             "spotify-auth",
@@ -151,13 +159,7 @@ impl SpotifyAuth {
         .maximizable(false)
         .minimizable(false)
         .decorations(true)
-        .build()?;
-
-        // Intercept the OAuth redirect. Nothing listens on 127.0.0.1:8888, so
-        // without this the WebView would just fail to load the callback and the
-        // flow would stall with no code ever exchanged.
-        let redirect_clone = self.clone_for_callback();
-        window.on_navigation(move |url| {
+        .on_navigation(move |url| {
             let is_callback = url.host_str() == Some("127.0.0.1")
                 && url.port_or_known_default() == Some(8888)
                 && url.path() == "/callback";
@@ -186,7 +188,8 @@ impl SpotifyAuth {
 
             // Never let the WebView actually load the callback URL.
             false
-        });
+        })
+        .build()?;
 
         *self.auth_window.lock().await = Some(window);
 
