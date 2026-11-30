@@ -106,6 +106,19 @@ impl SpotifyAuth {
         })
     }
 
+    /// Clone for use inside the auth window's navigation callback.
+    fn clone_for_callback(&self) -> Self {
+        Self {
+            client: self.client.clone(),
+            http_client: self.http_client.clone(),
+            app_handle: self.app_handle.clone(),
+            db: self.db.clone(),
+            state: self.state.clone(),
+            pkce_verifier: self.pkce_verifier.clone(),
+            auth_window: self.auth_window.clone(),
+        }
+    }
+
     /// Start the OAuth2 PKCE flow
     pub async fn start_auth_flow(&self) -> Result<String> {
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
@@ -139,6 +152,41 @@ impl SpotifyAuth {
         .minimizable(false)
         .decorations(true)
         .build()?;
+
+        // Intercept the OAuth redirect. Nothing listens on 127.0.0.1:8888, so
+        // without this the WebView would just fail to load the callback and the
+        // flow would stall with no code ever exchanged.
+        let redirect_clone = self.clone_for_callback();
+        window.on_navigation(move |url| {
+            let is_callback = url.host_str() == Some("127.0.0.1")
+                && url.port_or_known_default() == Some(8888)
+                && url.path() == "/callback";
+            if !is_callback {
+                return true;
+            }
+
+            let code = url
+                .query_pairs()
+                .find(|(k, _)| k == "code")
+                .map(|(_, v)| v.into_owned());
+            let error = url
+                .query_pairs()
+                .find(|(k, _)| k == "error")
+                .map(|(_, v)| v.into_owned());
+
+            if let Some(code) = code {
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = redirect_clone.handle_callback(code).await {
+                        tracing::error!("Spotify token exchange failed: {}", e);
+                    }
+                });
+            } else {
+                tracing::warn!("Spotify auth denied or failed: {:?}", error);
+            }
+
+            // Never let the WebView actually load the callback URL.
+            false
+        });
 
         *self.auth_window.lock().await = Some(window);
 
