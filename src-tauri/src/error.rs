@@ -63,6 +63,15 @@ pub enum Error {
     #[error("Base64 error: {0}")]
     Base64(#[from] base64::DecodeError),
 
+    #[error("Database migration error: {0}")]
+    Migration(#[from] sqlx::migrate::MigrateError),
+
+    #[error("Invalid HTTP header value: {0}")]
+    InvalidHeaderValue(#[from] http::header::InvalidHeaderValue),
+
+    #[error("Channel receive error: {0}")]
+    Recv(#[from] tokio::sync::oneshot::error::RecvError),
+
     #[error("Missing configuration: {0}")]
     MissingConfig(String),
     
