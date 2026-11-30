@@ -60,8 +60,8 @@ rand = "0.8"
 oauth2 = { version = "5.0", features = [] }
 url = "2.5"
 
-# Audio (rodio handles decoding; symphonia is used directly for metadata probing)
-rodio = { version = "0.19", features = ["cpal"] }
+# Audio. `cpal` is a required (non-optional) dep of rodio 0.19, not a feature.
+rodio = "0.19"
 # symphonia 0.5 feature list (no opus/dsd/ape/wv/iff/metadata/gapless features exist)
 symphonia = { version = "0.5", features = [
   "default",
@@ -84,7 +84,7 @@ toml = "0.8"
 
 # Logging
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "chrono"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
 # Utilities
 thiserror = "1.0"
