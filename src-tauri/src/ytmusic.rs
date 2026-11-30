@@ -5,7 +5,6 @@ use parking_lot::Mutex;
 use reqwest::{Client, header::{HeaderMap, HeaderValue, COOKIE, AUTHORIZATION, USER_AGENT, ORIGIN, REFERER, CONTENT_TYPE}};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use chrono::{DateTime, Utc};
 use crate::Result;
 use std::collections::HashMap;
 
@@ -173,7 +172,7 @@ impl YTMusicClient {
         &self,
         query: String,
         filter: Option<String>,
-        limit: Option<u32>,
+        _limit: Option<u32>,
     ) -> Result<YTMusicSearchResult> {
         let mut body = json!({ "query": query });
         
@@ -295,10 +294,10 @@ impl YTMusicSearchResult {
     fn parse_search_section(
         section: &Value,
         tracks: &mut Vec<YTMusicTrack>,
-        albums: &mut Vec<YTMusicAlbum>,
-        artists: &mut Vec<YTMusicArtist>,
-        playlists: &mut Vec<YTMusicPlaylist>,
-        videos: &mut Vec<YTMusicVideo>,
+        _albums: &mut Vec<YTMusicAlbum>,
+        _artists: &mut Vec<YTMusicArtist>,
+        _playlists: &mut Vec<YTMusicPlaylist>,
+        _videos: &mut Vec<YTMusicVideo>,
     ) {
         // Parse musicShelfRenderer, musicCarouselShelfRenderer, etc.
         // This is a simplified parser
@@ -356,7 +355,7 @@ impl YTMusicTrack {
         })
     }
 
-    fn from_music_item(item: &Value) -> Option<Self> {
+    fn from_music_item(_item: &Value) -> Option<Self> {
         // Parse musicResponsiveListItemRenderer or musicTwoRowItemRenderer
         None // Simplified
     }
@@ -377,7 +376,7 @@ pub struct YTMusicAlbum {
 }
 
 impl YTMusicAlbum {
-    fn from_browse(response: Value) -> Result<Self> {
+    fn from_browse(_response: Value) -> Result<Self> {
         Ok(Self {
             browse_id: "".to_string(),
             title: "".to_string(),
@@ -406,7 +405,7 @@ pub struct YTMusicArtist {
 }
 
 impl YTMusicArtist {
-    fn from_browse(response: Value) -> Result<Self> {
+    fn from_browse(_response: Value) -> Result<Self> {
         Ok(Self {
             browse_id: "".to_string(),
             name: "".to_string(),
@@ -436,7 +435,7 @@ pub struct YTMusicPlaylist {
 }
 
 impl YTMusicPlaylist {
-    fn from_browse(response: Value) -> Result<Self> {
+    fn from_browse(_response: Value) -> Result<Self> {
         Ok(Self {
             browse_id: "".to_string(),
             title: "".to_string(),
