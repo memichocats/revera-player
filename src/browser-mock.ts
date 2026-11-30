@@ -82,6 +82,64 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
+/** Demo folders, with the demo playlists filed inside them. */
+const DEMO_FOLDERS = [
+  { id: 'f1', name: 'Para trabajar', createdAt: nowIso(), updatedAt: nowIso() },
+  { id: 'f2', name: 'Finde', createdAt: nowIso(), updatedAt: nowIso() },
+]
+
+/** Which folder each demo playlist lives in. */
+const DEMO_FOLDER_OF: Record<string, string> = {
+  'demo-1': 'f1',
+  'demo-2': 'f2',
+}
+
+/**
+ * A tiny fixture catalogue so the browser preview has something to show.
+ * Every entry is made up; `demoSearch` filters it by the query so the UI
+ * behaves like a real search. The Rust backend replaces all of this.
+ */
+const DEMO_TRACKS = [
+  { id: 't1', name: 'Blinding Lights', artists: 'The Weeknd', album: 'After Hours', durationMs: 200040 },
+  { id: 't2', name: 'Radioactive', artists: 'Imagine Dragons', album: 'Night Visions', durationMs: 187320 },
+  { id: 't3', name: 'Radiate', artists: 'Boards of Canada', album: 'Geogaddi', durationMs: 241000 },
+  { id: 't4', name: 'Midnight City', artists: 'M83', album: 'Hurry Up, We\'re Dreaming', durationMs: 244000 },
+  { id: 't5', name: 'Nightcall', artists: 'Kavinsky', album: 'OutRun', durationMs: 253000 },
+  { id: 't6', name: 'Starboy', artists: 'The Weeknd, Daft Punk', album: 'Starboy', durationMs: 230453 },
+  { id: 't7', name: 'Green Light', artists: 'Lorde', album: 'Melodrama', durationMs: 234000 },
+  { id: 't8', name: 'Redbone', artists: 'Childish Gambino', album: 'Awaken, My Love!', durationMs: 327000 },
+]
+const DEMO_ALBUMS = [
+  { id: 'a1', name: 'After Hours', artists: 'The Weeknd' },
+  { id: 'a2', name: 'Night Visions', artists: 'Imagine Dragons' },
+  { id: 'a3', name: 'Random Access Memories', artists: 'Daft Punk' },
+  { id: 'a4', name: 'Currents', artists: 'Tame Impala' },
+]
+const DEMO_ARTISTS = [
+  { id: 'ar1', name: 'The Weeknd' },
+  { id: 'ar2', name: 'Radiohead' },
+  { id: 'ar3', name: 'Daft Punk' },
+  { id: 'ar4', name: 'Tame Impala' },
+  { id: 'ar5', name: 'Raleigh Ritchie' },
+]
+const DEMO_PLAYLISTS = [
+  { id: 'p1', name: 'Descubrimiento semanal', artists: 'Para ti' },
+  { id: 'p2', name: 'Radar de novedades', artists: 'Nuevas canciones' },
+  { id: 'p3', name: 'Ritmo nocturno', artists: 'Selección editorial' },
+]
+
+function demoSearch(q: string) {
+  const needle = (q || '').trim().toLowerCase()
+  const hit = (haystack: string) => !needle || haystack.toLowerCase().includes(needle)
+  return {
+    tracks: DEMO_TRACKS.filter((t) => hit(t.name) || hit(t.artists) || hit(t.album)),
+    albums: DEMO_ALBUMS.filter((a) => hit(a.name) || hit(a.artists)),
+    artists: DEMO_ARTISTS.filter((a) => hit(a.name)),
+    playlists: DEMO_PLAYLISTS.filter((p) => hit(p.name)),
+    videos: [],
+  }
+}
+
 /** Responses keyed by command name. Unknown commands resolve to null. */
 function mockResponse(cmd: string, args: Record<string, unknown>): unknown {
   switch (cmd) {
@@ -116,14 +174,14 @@ function mockResponse(cmd: string, args: Record<string, unknown>): unknown {
       return null
 
     case 'ytmusic_search':
-      return { tracks: [], albums: [], artists: [], playlists: [], videos: [] }
+      return demoSearch((args.query as string) ?? '')
 
     case 'ytmusic_get_home':
     case 'ytmusic_get_watch_next':
       return {}
 
     case 'mornye_search':
-      return { tracks: [], albums: [], artists: [] }
+      return demoSearch((args.query as string) ?? '')
 
     case 'mornye_status':
     case 'mornye_start':
@@ -153,6 +211,7 @@ function mockResponse(cmd: string, args: Record<string, unknown>): unknown {
           is_collaborative: false,
           owner_id: null,
           synced_at: nowIso(),
+          folder_id: DEMO_FOLDER_OF['demo-1'] ?? null,
           created_at: nowIso(),
           updated_at: nowIso(),
         },
@@ -168,10 +227,43 @@ function mockResponse(cmd: string, args: Record<string, unknown>): unknown {
           is_collaborative: false,
           owner_id: null,
           synced_at: null,
+          folder_id: DEMO_FOLDER_OF['demo-2'] ?? null,
+          created_at: nowIso(),
+          updated_at: nowIso(),
+        },
+        {
+          id: 'demo-3',
+          name: 'Sin carpeta',
+          description: 'En la raíz, sin agrupar',
+          source: 'local',
+          source_id: 'demo-3',
+          cover_url: null,
+          track_count: 7,
+          is_public: false,
+          is_collaborative: false,
+          owner_id: null,
+          synced_at: null,
+          folder_id: null,
           created_at: nowIso(),
           updated_at: nowIso(),
         },
       ]
+
+    case 'library_get_folders':
+      return DEMO_FOLDERS.map((f) => ({ ...f }))
+
+    case 'library_create_folder':
+      return {
+        id: `folder-${Date.now().toString(36)}`,
+        name: (args.name as string) ?? 'Nueva carpeta',
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      }
+
+    case 'library_rename_folder':
+    case 'library_delete_folder':
+    case 'library_move_playlist':
+      return null
 
     case 'library_get_playlist_tracks':
     case 'library_get_downloaded_tracks':
