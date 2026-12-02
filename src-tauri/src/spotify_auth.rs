@@ -67,6 +67,7 @@ struct StoredTokens {
 }
 
 /// Spotify authentication manager
+#[derive(Clone)]
 pub struct SpotifyAuth {
     client: BasicClient<EndpointSet, EndpointNotSet, EndpointNotSet, EndpointNotSet, EndpointSet>,
     http_client: reqwest::Client,
@@ -177,8 +178,11 @@ impl SpotifyAuth {
                 .map(|(_, v)| v.into_owned());
 
             if let Some(code) = code {
+                // `on_navigation` is an `Fn` closure, so it may run more than once:
+                // clone the auth state instead of moving the captured value.
+                let redirect = redirect_clone.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) = redirect_clone.handle_callback(code).await {
+                    if let Err(e) = redirect.handle_callback(code).await {
                         tracing::error!("Spotify token exchange failed: {}", e);
                     }
                 });
@@ -216,7 +220,7 @@ impl SpotifyAuth {
         let expires_in = token_result.expires_in()
             .unwrap_or(std::time::Duration::from_secs(3600));
         let expires_at = Utc::now() + chrono::Duration::from_std(expires_in).unwrap();
-        let scopes = token_result.scopes()
+        let scopes: Vec<String> = token_result.scopes()
             .map(|s| s.iter().map(|scope| scope.to_string()).collect())
             .unwrap_or_default();
 
