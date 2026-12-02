@@ -232,7 +232,7 @@ impl ExtensionHost {
             Ok::<_, rquickjs::Error>(Value::new_null(ctx))
         })?;
         storage.set("get", storage_get)?;
-        let storage_set = Function::new(ctx.clone(), |_ctx, key: String, value: String| {
+        let storage_set = Function::new(ctx.clone(), |_ctx: Ctx, key: String, value: String| {
             Ok::<_, rquickjs::Error>(())
         })?;
         storage.set("set", storage_set)?;
