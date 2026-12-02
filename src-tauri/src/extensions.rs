@@ -236,27 +236,27 @@ impl ExtensionHost {
             Ok::<_, rquickjs::Error>(())
         })?;
         storage.set("set", storage_set)?;
-        let storage_remove = Function::new(ctx.clone(), |_ctx, key: String| {
+        let storage_remove = Function::new(ctx.clone(), |_ctx: Ctx, key: String| {
             Ok::<_, rquickjs::Error>(())
         })?;
         storage.set("remove", storage_remove)?;
         myspoti.set("storage", storage)?;
 
         // myspoti.log
-        let log = Function::new(ctx.clone(), |_ctx, level: String, message: String| {
+        let log = Function::new(ctx.clone(), |_ctx: Ctx, level: String, message: String| {
             tracing::info!("[ext:{}] {}", level, message);
             Ok::<_, rquickjs::Error>(())
         })?;
         myspoti.set("log", log)?;
 
         // myspoti.notify
-        let notify = Function::new(ctx.clone(), |_ctx, message: String| {
+        let notify = Function::new(ctx.clone(), |_ctx: Ctx, message: String| {
             Ok::<_, rquickjs::Error>(())
         })?;
         myspoti.set("notify", notify)?;
 
         // myspoti.query
-        let query = Function::new(ctx.clone(), |_ctx, params: HashMap<String, String>| {
+        let query = Function::new(ctx.clone(), |_ctx: Ctx, params: HashMap<String, String>| {
             let query_string = params.into_iter()
                 .map(|(k, v)| format!("{}={}", k, url::form_urlencoded::byte_serialize(v.as_bytes()).collect::<String>()))
                 .collect::<Vec<_>>()
@@ -276,7 +276,7 @@ impl ExtensionHost {
 
         // myspoti.page
         let page = Object::new(ctx.clone())?;
-        let page_post = Function::new(ctx.clone(), |_ctx, data: String| {
+        let page_post = Function::new(ctx.clone(), |_ctx: Ctx, data: String| {
             let _ = serde_json::from_str::<JsonValue>(&data);
             Ok::<_, rquickjs::Error>(())
         })?;
@@ -285,7 +285,7 @@ impl ExtensionHost {
 
         // myspoti.ui
         let ui = Object::new(ctx.clone())?;
-        let ui_refresh = Function::new(ctx.clone(), |_ctx, area: String| {
+        let ui_refresh = Function::new(ctx.clone(), |_ctx: Ctx, area: String| {
             Ok::<_, rquickjs::Error>(())
         })?;
         ui.set("refresh", ui_refresh)?;
@@ -309,7 +309,7 @@ impl ExtensionHost {
         globals.set("myspoti", myspoti)?;
 
         // registerExtension function
-        let register_extension = Function::new(ctx.clone(), |_ctx, exports: Object| {
+        let register_extension = Function::new(ctx.clone(), |_ctx: Ctx, exports: Object| {
             // Called by extension to register its hooks
             Ok::<_, rquickjs::Error>(())
         })?;
