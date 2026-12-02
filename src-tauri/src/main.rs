@@ -260,13 +260,13 @@ async fn initialize_app_state(handle: &AppHandle) -> Result<AppState> {
     // Mornye sidecar
     let mornye_sidecar = MornyeSidecar::new(8000);
     
-    // Library manager
-    let library = LibraryManager::new(db_arc.clone(), mornye.clone(), settings_arc.clone());
-    
-    // Playback controller
+    // Library manager (takes the Mornye client behind an Arc)
+    let library = LibraryManager::new(db_arc.clone(), Arc::new(mornye.clone()), settings_arc.clone());
+
+    // Playback controller (takes the library behind an Arc)
     let playback = PlaybackController::new(
         audio_arc.clone(),
-        library.clone(),
+        Arc::new(library.clone()),
         settings_arc.clone(),
     );
     
