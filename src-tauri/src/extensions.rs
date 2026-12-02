@@ -293,7 +293,7 @@ impl ExtensionHost {
 
         // myspoti.work
         let work = Object::new(ctx.clone())?;
-        let work_when_online = Function::new(ctx.clone(), |_ctx| {
+        let work_when_online = Function::new(ctx.clone(), |_ctx: Ctx| {
             Ok::<_, rquickjs::Error>(())
         })?;
         work.set("whenOnline", work_when_online)?;
