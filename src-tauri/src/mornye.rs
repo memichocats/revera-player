@@ -102,11 +102,10 @@ impl MornyeClient {
 
     pub async fn get_downloads(&self) -> Result<Vec<MornyeDownloadJob>> {
         let response: Value = self.get("/downloads").await?;
-        response.get("jobs")
+        Ok(response.get("jobs")
             .and_then(|v| v.as_array())
             .map(|arr| arr.iter().filter_map(|v| serde_json::from_value::<MornyeDownloadJob>(v.clone()).ok()).collect::<Vec<_>>())
-            .unwrap_or_default()
-            .pipe(Ok)
+            .unwrap_or_default())
     }
 
     pub async fn get_history(&self, limit: Option<u32>, offset: Option<u32>) -> Result<Value> {
@@ -204,10 +203,10 @@ impl MornyeClient {
         let response = self.client.post(&url).headers(self.build_headers()).json(&body).send().await?;
         
         if !response.status().is_success() {
-            let err_text = response.text().await.unwrap_or_default();
+            // `text()` consumes the response, so read nothing here.
             return Err(crate::Error::Http(response.error_for_status().unwrap_err()));
         }
-        
+
         response.json().await.map_err(Into::into)
     }
 }
