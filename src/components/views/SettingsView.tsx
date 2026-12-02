@@ -6,6 +6,9 @@ import {
   ChevronRight, Check, X, Loader2
 } from 'lucide-react'
 import { useSettingsStore, AppSettings, DownloadQuality, Theme } from '../../store/settingsStore'
+import { Music2 } from 'lucide-react'
+import SourcePicker from '../SourcePicker'
+import { usePlaybackSourceStore } from '../../store/playbackSourceStore'
 import { useAuthStore } from '../../store/authStore'
 
 type SettingsTab = 'general' | 'accounts' | 'downloads' | 'playback' | 'appearance' | 'advanced'
@@ -39,6 +42,7 @@ export const SettingsView: React.FC = () => {
   const [saving, setSaving] = useState(false)
   
   const { settings, updateSetting, loadSettings, resetToDefaults, exportSettings, importSettings } = useSettingsStore()
+  const { source, setSource } = usePlaybackSourceStore()
   const { authenticated, login, logout } = useAuthStore()
 
   const handleSave = async () => {
@@ -452,6 +456,14 @@ export const SettingsView: React.FC = () => {
 
   const renderAdvanced = () => (
     <div className="space-y-6">
+      <section>
+        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <Music2 className="w-5 h-5 text-green-500" />
+          Reproducción
+        </h3>
+        <SourcePicker value={source} onChange={setSource} />
+      </section>
+
       <section>
         <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
           <Shield className="w-5 h-5 text-green-500" />
